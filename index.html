@@ -1,0 +1,183 @@
+<!DOCTYPE html><html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Modern Login</title><link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet"><style>
+
+*{
+  margin:0;
+  padding:0;
+  box-sizing:border-box;
+  font-family:'Poppins',sans-serif;
+}
+
+body{
+  height:100vh;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  background:linear-gradient(135deg,#0f172a,#1e293b,#2563eb);
+}
+
+.container{
+  width:350px;
+  background:rgba(255,255,255,0.1);
+  backdrop-filter:blur(15px);
+  border:1px solid rgba(255,255,255,0.2);
+  padding:35px;
+  border-radius:25px;
+  box-shadow:0 10px 30px rgba(0,0,0,0.4);
+  color:white;
+  animation:fade 0.5s ease;
+}
+
+@keyframes fade{
+  from{opacity:0; transform:translateY(20px);}
+  to{opacity:1; transform:translateY(0);}
+}
+
+h2{
+  text-align:center;
+  margin-bottom:25px;
+  font-weight:600;
+}
+
+.input-box{
+  margin-bottom:18px;
+}
+
+.input-box input{
+  width:100%;
+  padding:14px;
+  border:none;
+  outline:none;
+  border-radius:12px;
+  background:rgba(255,255,255,0.15);
+  color:white;
+  font-size:15px;
+}
+
+.input-box input::placeholder{
+  color:#ddd;
+}
+
+button{
+  width:100%;
+  padding:14px;
+  border:none;
+  border-radius:12px;
+  background:#2563eb;
+  color:white;
+  font-size:16px;
+  font-weight:600;
+  cursor:pointer;
+  transition:0.3s;
+}
+
+button:hover{
+  background:#1d4ed8;
+  transform:scale(1.02);
+}
+
+#msg{
+  text-align:center;
+  margin-top:18px;
+  font-size:14px;
+  font-weight:500;
+}
+
+.loading{ color:yellow; }
+.success{ color:#00ff99; }
+.error{ color:#ff6b6b; }
+
+.footer{
+  text-align:center;
+  margin-top:20px;
+  font-size:13px;
+  color:#ddd;
+}
+
+</style></head><body><div class="container">  <h2>🔐 User Login</h2>  <div class="input-box">
+    <input type="text" id="number" placeholder="Enter Number">
+  </div>  <div class="input-box">
+    <input type="password" id="password" placeholder="Enter Password">
+  </div><button onclick="login()">Login</button>
+
+  <div id="msg"></div>  <div class="footer">Secure Login System</div></div><script>
+
+async function login(){
+
+  const number = document.getElementById("number").value.trim();
+  const password = document.getElementById("password").value.trim();
+  const msg = document.getElementById("msg");
+
+  if(number === "" || password === ""){
+    msg.innerHTML = "Please fill all fields";
+    msg.className = "error";
+    return;
+  }
+
+  msg.innerHTML = "Checking...";
+  msg.className = "loading";
+
+  // 🔐 SHEET 1 LOGIN DATA
+  const sheetURL =
+  "https://docs.google.com/spreadsheets/d/e/2PACX-1vQwEKKSkQ9iffEDiOFBIg3VseyPzNKB3IZ_6yFwN-G42ehfIQViqnXaaQa011A3w1-JebGCBVn3kuy2/pub?output=csv";
+
+  try{
+
+    const response = await fetch(sheetURL);
+    const data = await response.text();
+    const rows = data.split("\n");
+
+    let found = false;
+
+    for(let i=1; i<rows.length; i++){
+
+      const cols = rows[i].split(",");
+
+      const sheetNumber = cols[1]?.replace(/"/g,'').trim();
+      const sheetPassword = cols[2]?.replace(/"/g,'').trim();
+
+      if(number === sheetNumber && password === sheetPassword){
+
+        found = true;
+
+        msg.innerHTML = "Login Successful";
+        msg.className = "success";
+
+        // 🔥 SEND NUMBER TO SHEET 2
+        await fetch("https://script.google.com/macros/s/AKfycbw7gwXm3TiNvVYmmN0Ji-EiD8TUOBWdqCAk-ZbHXisu1gT4lgj8u6_w0G-TPNdVSd80/exec", {
+          method: "POST",
+          body: JSON.stringify({
+            number: number
+          })
+        });
+
+        // 🔥 SAVE USER
+        localStorage.setItem("userNumber", number);
+
+        // 🔥 OPEN DASHBOARD
+        setTimeout(()=>{
+          window.location.href = "dashboard.html";
+        },1000);
+
+        break;
+      }
+    }
+
+    if(!found){
+      msg.innerHTML = "Invalid Number or Password";
+      msg.className = "error";
+    }
+
+  }catch(error){
+    msg.innerHTML = "Sheet Connection Error";
+    msg.className = "error";
+    console.log(error);
+  }
+
+}
+
+</script></body>
+</html>
